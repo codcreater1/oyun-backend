@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <title>Mimar Murat'ın Oyun Paneli</title>
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; background: #1a1a2e; color: white; text-align: center; padding: 20px; }
+        .form-panel { background: #16213e; padding: 25px; border-radius: 15px; border: 1px solid #0f3460; margin-bottom: 40px; }
+        input { padding: 12px; border-radius: 8px; border: none; background: #1a1a2e; color: white; margin-right: 10px; }
+        button { padding: 12px 25px; background: #e94560; color: white; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; }
+        
+        .card-container { display: flex; flex-wrap: wrap; justify-content: center; gap: 20px; }
+        .card { background: #16213e; border: 2px solid #e94560; padding: 20px; border-radius: 20px; min-width: 200px; position: relative; }
+        .altin { color: #ffd700; font-weight: bold; font-size: 1.4em; display: block; margin-bottom: 15px; }
+        
+        /* Butonlar */
+        .btn-sil { background: #533483; font-size: 0.8em; margin-top: 10px; width: 100%; }
+        .btn-ekle { background: #0f3460; font-size: 0.8em; margin-top: 5px; width: 100%; border: 1px solid #e94560; }
+        button:hover { opacity: 0.8; }
+    </style>
+</head>
+<body>
+
+    <h1>⚔️ KAHRAMAN YÖNETİM MERKEZİ ⚔️</h1>
+
+    <div class="form-panel">
+        <input type="text" id="yeniIsim" placeholder="Kahraman Adı">
+        <input type="number" id="yeniAltin" placeholder="Altın">
+        <button onclick="kahramanEkle()">SAVAŞA KATIL</button>
+    </div>
+
+    <div id="liste" class="card-container"></div>
+
+    <script>
+        async function verileriGetir() {
+            const cevap = await fetch('/oyuncular');
+            const oyuncular = await cevap.json();
+            const listeDiv = document.getElementById('liste');
+            listeDiv.innerHTML = ''; 
+
+            oyuncular.forEach(o => {
+                listeDiv.innerHTML += `
+                    <div class="card">
+                        <h3>${o.isim}</h3>
+                        <span class="altin">💰 ${o.altin} Altın</span>
+                        <button class="btn-ekle" onclick="altinGuncelle(${o.id})">➕ 100 ALTIN EKLE</button>
+                        <button class="btn-sil" onclick="oyuncuSil(${o.id})">🗑️ SİSTEMDEN SİL</button>
+                    </div>
+                `;
+            });
+        }
+
+        async function kahramanEkle() {
+            const isim = document.getElementById('yeniIsim').value;
+            const altin = document.getElementById('yeniAltin').value;
+            await fetch('/oyuncu-ekle', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ isim, altin })
+            });
+            verileriGetir();
+        }
+
+        // SİLME İŞLEMİ
+        async function oyuncuSil(id) {
+            if(confirm("Bu kahramanı silmek istediğine emin misin?")) {
+                await fetch(`/oyuncu-sil/${id}`, { method: 'DELETE' });
+                verileriGetir();
+            }
+        }
+
+        // GÜNCELLEME İŞLEMİ
+        async function altinGuncelle(id) {
+            await fetch(`/oyuncu-guncelle/${id}`, { method: 'PUT' });
+            verileriGetir();
+        }
+
+        verileriGetir();
+    </script>
+</body>
+</html>
